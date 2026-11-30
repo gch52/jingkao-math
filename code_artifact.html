@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>京考数量 · 文科生可视化提分实验室</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-paper: #FAF9F6;
+      --ink: #1E293B;
+      --primary: #3B5BDB;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #EEF2F6;
+      color: var(--ink);
+      font-family: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .app-shell {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: var(--bg-paper);
+      position: relative;
+      padding-bottom: 84px;
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.08);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #3B5BDB;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(59, 91, 219, 0.35);
+      cursor: pointer;
+    }
+    .flashcard-inner {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-flipped {
+      transform: rotateY(180deg);
+    }
+    .flashcard-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.78; }
+      50% { opacity: 1; }
+    }
+    .pulse-soft { animation: pulseSoft 2s infinite; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Compact Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">京</div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold text-slate-900 truncate">京考数量 · 可视化提分舱</h1>
+          <p class="text-[11px] text-slate-500 truncate">文科生友好 · 拒绝硬背公式</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="text-right">
+          <div class="text-[10px] text-slate-400 leading-tight">真题掌握</div>
+          <div id="header-progress-text" class="text-xs font-bold text-indigo-600 leading-tight">0 / 12</div>
+        </div>
+        <div class="w-9 h-9 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center relative">
+          <svg class="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#E0E7FF" stroke-width="3.5"></circle>
+            <circle id="header-progress-ring" cx="18" cy="18" r="14" fill="none" stroke="#3B5BDB" stroke-width="3.5" stroke-dasharray="87.96" stroke-dashoffset="87.96" stroke-linecap="round"></circle>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[90vw]">
+      <div id="toast-msg" class="bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg whitespace-nowrap"></div>
+    </div>
+
+    <!-- Main View Container -->
+    <main id="main-content" class="px-4 pt-4 pb-6 space-y-4">
+      <!-- Rendered dynamically by JS -->
+    </main>
+
+    <!-- Bottom Sticky Mobile Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1">
+      <button type="button" data-nav="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/70 transition-colors">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        <span class="text-[11px] font-semibold">提分地图</span>
+      </button>
+      <button type="button" data-nav="lab" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 transition-colors">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+        <span class="text-[11px] font-medium">可视化实验</span>
+      </button>
+      <button type="button" data-nav="quiz" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 transition-colors">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <span class="text-[11px] font-medium">真题实战</span>
+      </button>
+      <button type="button" data-nav="cheatsheet" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 transition-colors">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <span class="text-[11px] font-medium">口诀锦囊</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // ==================== DATA & EXAM KNOWLEDGE ====================
+    const MODULES = [
+      {
+        id: 'work',
+        name: '工程问题',
+        short: '工程',
+        tier: 1,
+        tierLabel: '第一梯队 · 必拿',
+        freq: '每年必考',
+        stars: 5,
+        icon: '🧱',
+        color: 'indigo',
+        tagline: '设总量为最小公倍数，彻底告别分数！',
+        mantra: '只给完工时间，就设工程总量 = 时间的最小公倍数，算出每天搬几块砖，直接加减！'
+      },
+      {
+        id: 'profit',
+        name: '经济利润',
+        short: '利润',
+        tier: 1,
+        tierLabel: '第一梯队 · 必拿',
+        freq: '每年必考',
+        stars: 5,
+        icon: '🏷️',
+        color: 'emerald',
+        tagline: '成本设 100，价格瀑布一眼看穿打折陷阱',
+        mantra: '没给具体钱数就设成本=100！盯紧“打折是按标价打，利润率是相对成本算”。'
+      },
+      {
+        id: 'motion',
+        name: '行程相遇追及',
+        short: '行程',
+        tier: 1,
+        tierLabel: '第一梯队 · 必拿',
+        freq: '每年必考',
+        stars: 4,
+        icon: '🚄',
+        color: 'sky',
+        tagline: '画条线段看两车：面对面相加，同方向相减',
+        mantra: '相向相遇用“速度和”一起消灭距离；同向追及用“速度差”每小时拉近一点点。'
+      },
+      {
+        id: 'venn',
+        name: '容斥原理',
+        short: '容斥',
+        tier: 2,
+        tierLabel: '第二梯队 · 高性价比',
+        freq: '高频常考',
+        stars: 5,
+        icon: '⭕',
+        color: 'violet',
+        tagline: '画两个交叠圆圈，重叠部分别算两遍！',
+        mantra: '两集合核心：A + B - 都满足 = 总人数 - 都不满足。画圈填数绝不出错。'
+      },
+      {
+        id: 'cross',
+        name: '十字交叉法',
+        short: '十字交叉',
+        tier: 2,
+        tierLabel: '第二梯队 · 秒杀利器',
+        freq: '溶液/平均数通用',
+        stars: 4,
+        icon: '⚖️',
+        color: 'amber',
+        tagline: '像跷跷板一样，离混合值越近份量越重',
+        mantra: '高减中、中减低，交叉相减得份数比！不仅秒杀溶液混合，还能秒杀男女平均分/年龄。'
+      },
+      {
+        id: 'combo',
+        name: '捆绑与插空',
+        short: '排列组合',
+        tier: 2,
+        tierLabel: '第二梯队 · 必会模型',
+        freq: '每年必考',
+        stars: 4,
+        icon: '🧩',
+        color: 'rose',
+        tagline: '相邻绑一起，不相邻先排别人再插空',
+        mantra: '看到“必须相邻”立刻用绳子捆成1个大块（别忘内部松绑）；看到“不能相邻”先排其他人再数空位！'
+      }
+    ];
+
+    const QUESTIONS = [
+      {
+        id: 'q_work_1',
+        module: 'work',
+        tag: '工程 · 给定时间型',
+        stem: '一项京郊生态修复工程，甲施工队单独做需要 10 天，乙施工队单独做需要 15 天。若两队合作完成这项工程，需要多少天？',
+        options: ['5 天', '6 天', '7 天', '8 天'],
+        answer: 1,
+        hint: '拒绝写 1/10 + 1/15！设总工程量 = 10 和 15 的最小公倍数 30 块砖。',
+        explain: '① 设总量 = 30；② 甲每天搬 30÷10 = 3 块，乙每天搬 30÷15 = 2 块；③ 合作每天搬 3+2 = 5 块；④ 所需天数 = 30÷5 = 6 天。',
+        trap: '文科生常误以为是 (10+15)÷2 = 12.5 天，合作一定比单独干最快的队还快！'
+      },
+      {
+        id: 'q_work_2',
+        module: 'work',
+        tag: '工程 · 分段合作型',
+        stem: '某街道政务数据录入任务，小王单独完成需要 12 小时，小李单独完成需要 24 小时。现小王先单独做 3 小时，剩下的由两人合作完成，还需要多少小时？',
+        options: ['4 小时', '5 小时', '6 小时', '7 小时'],
+        answer: 2,
+        hint: '设总任务量 = 24，先扣掉小王前 3 小时干的，剩下的除以合作效率。',
+        explain: '① 设总量 = 24；② 小王效率 2/时，小李效率 1/时；③ 小王先做 3 小时完成 2×3 = 6，剩余 24-6 = 18；④ 合作效率 2+1 = 3，还需 18÷3 = 6 小时。',
+        trap: '看清题目问的是“还需要多少小时”，而不是“一共用了多少小时”！'
+      },
+      {
+        id: 'q_profit_1',
+        module: 'profit',
+        tag: '经济利润 · 赋值100法',
+        stem: '某文创商店将一批北京中轴线纪念品按成本价加价 50% 定价出售，促销期间按定价打 8 折销售，实际销售的利润率是多少？',
+        options: ['15%', '20%', '25%', '30%'],
+        answer: 1,
+        hint: '直接设成本 = 100 元！算标价 → 打 8 折 → 减成本。',
+        explain: '① 设成本 = 100 元；② 加价 50% 后定价 = 150 元；③ 打 8 折售价 = 150×0.8 = 120 元；④ 利润 = 120-100 = 20 元，利润率 = 20÷100 = 20%。',
+        trap: '千万别用 50% - 20% = 30%！打 8 折是在 150 元基础上少收 20%，少收了 30 元。'
+      },
+      {
+        id: 'q_profit_2',
+        module: 'profit',
+        tag: '经济利润 · 亏损陷阱',
+        stem: '某商品成本为 200 元，商家先按 40% 的期望利润率定价，后因换季按定价的 7 折清仓处理，每卖出一件该商品是赚还是亏？具体多少元？',
+        options: ['赚 20 元', '赚 4 元', '亏 4 元', '亏 12 元'],
+        answer: 2,
+        hint: '顺着瀑布算：200 → ×1.4 标价 → ×0.7 折后价，再与 200 比较。',
+        explain: '① 成本 = 200 元；② 定价 = 200×(1+40%) = 280 元；③ 打 7 折售价 = 280×0.7 = 196 元；④ 196 - 200 = -4 元，即每件亏 4 元。',
+        trap: '直觉以为“涨 40% 再打 7 折还能剩 10%”，其实 1.4×0.7 = 0.98 < 1，反而亏了！'
+      },
+      {
+        id: 'q_motion_1',
+        module: 'motion',
+        tag: '行程 · 京考大纲经典模型',
+        stem: '小张带领三位专家到 B 单位调研，距离 B 单位 1.44 千米处设有地铁站出口。调研上午 9 点开始，需提前 10 分钟到达，步行速度均为 1.2 米/秒，最晚几点从地铁站出发？',
+        options: ['8 点 26 分', '8 点 30 分', '8 点 36 分', '8 点 40 分'],
+        answer: 1,
+        hint: '先统一单位（1.44千米 = 1440米），算出步行秒数再换算成分钟，从 8:50 往前倒推。',
+        explain: '① 需到达时间 = 9:00 提前 10 分钟 = 8:50；② 距离 = 1440 米；③ 步行时间 = 1440÷1.2 = 1200 秒 = 20 分钟；④ 8:50 往前推 20 分钟 = 8 点 30 分。',
+        trap: '注意单位换算（千米→米，秒→分钟）以及“提前 10 分钟到达”的隐含条件！'
+      },
+      {
+        id: 'q_motion_2',
+        module: 'motion',
+        tag: '行程 · 相向相遇',
+        stem: '甲、乙两车同时从相距 360 千米的 A、B 两地相向而行，甲车速度为 70 千米/小时，乙车速度为 50 千米/小时，经过几小时两车相遇？',
+        options: ['2.5 小时', '3 小时', '3.5 小时', '4 小时'],
+        answer: 1,
+        hint: '相向而行 = 两人共同消灭 360 千米，用“速度和”去除总路程！',
+        explain: '① 速度和 = 70 + 50 = 120 千米/小时；② 相遇时间 = 360 ÷ 120 = 3 小时。',
+        trap: '相向相遇用“加”，同向追及才用“减”，读题圈出“相向”还是“同向”。'
+      },
+      {
+        id: 'q_venn_1',
+        module: 'venn',
+        tag: '容斥 · 两集合标准型',
+        stem: '某单位共有 80 名职工参加业务培训，其中报考档案管理的有 48 人，报考公文写作的有 42 人，两项都报考的有 20 人。问两项都没有报考的有多少人？',
+        options: ['8 人', '10 人', '12 人', '14 人'],
+        answer: 1,
+        hint: '套两集合公式：48 + 42 - 20 = 至少报考一项的人数，再用 80 减去它。',
+        explain: '① 至少报考一项 = 48 + 42 - 20 = 70 人（减去重复算了一次的 20 人）；② 两项都没报考 = 80 - 70 = 10 人。',
+        trap: '如果忘了减 20，48+42=90 竟然超过总人数 80，一眼就能发现重复计算了！'
+      },
+      {
+        id: 'q_venn_2',
+        module: 'venn',
+        tag: '容斥 · 反求交集',
+        stem: '某社区调研 100 户居民，订阅报纸 A 的有 65 户，订阅报纸 B 的有 52 户，两种都没订阅的有 8 户。问同时订阅了 A、B 两种报纸的有多少户？',
+        options: ['17 户', '21 户', '25 户', '29 户'],
+        answer: 2,
+        hint: '先用 100 - 8 算出“至少订了一种”的户数，再看 65 + 52 超出它多少。',
+        explain: '① 至少订阅一种 = 100 - 8 = 92 户；② 65 + 52 = 117 户，比 92 多出来的就是被算了两次的交集：117 - 92 = 25 户。',
+        trap: '记住“多出来的部分，就是重叠的部分”，不用死记变形公式。'
+      },
+      {
+        id: 'q_cross_1',
+        module: 'cross',
+        tag: '十字交叉 · 溶液混合',
+        stem: '实验室有浓度为 40% 的酒精溶液和浓度为 10% 的酒精溶液，现要配制成浓度为 20% 的酒精溶液 300 克，需要 40% 的酒精溶液多少克？',
+        options: ['80 克', '100 克', '120 克', '150 克'],
+        answer: 1,
+        hint: '画个大叉：左边写 40% 和 10%，中间写 20%，交叉相减得质量比！',
+        explain: '① 40% 与 20% 差 20%；10% 与 20% 差 10%；② 交叉对应得 40%溶液 : 10%溶液 = 10 : 20 = 1 : 2；③ 总共 3 份 = 300 克，1 份 = 100 克，故需 40% 溶液 100 克。',
+        trap: '交叉相减后比例别写反！20% 离 10% 更近，所以 10% 的份量一定比 40% 多。'
+      },
+      {
+        id: 'q_cross_2',
+        module: 'cross',
+        tag: '十字交叉 · 平均数秒杀',
+        stem: '某部门男员工平均年龄为 36 岁，女员工平均年龄为 30 岁，全员平均年龄为 32 岁。该部门男员工与女员工的人数之比是多少？',
+        options: ['1 : 2', '2 : 1', '1 : 3', '3 : 1'],
+        answer: 0,
+        hint: '平均数混合完全等同于溶液混合！32 离 30 更近，说明女员工更多。',
+        explain: '① 男(36) - 全(32) = 4；全(32) - 女(30) = 2；② 交叉得 男 : 女 = 2 : 4 = 1 : 2。',
+        trap: '32 岁更靠近女员工的 30 岁，所以女员工人数一定比男员工多，直接排除 B 和 D！'
+      },
+      {
+        id: 'q_combo_1',
+        module: 'combo',
+        tag: '排列组合 · 捆绑法',
+        stem: '5 名干部（甲、乙、丙、丁、戊）站成一排合影，要求甲、乙两人必须相邻，共有多少种不同的站法？',
+        options: ['24 种', '36 种', '48 种', '72 种'],
+        answer: 2,
+        hint: '“必须相邻”→ 把甲乙绑成 1 个整体，变成 4 个人排队，最后别忘甲乙内部互换！',
+        explain: '① 捆绑：甲乙算 1 个大块，共 4 个元素全排列 = 4×3×2×1 = 24 种；② 松绑：甲乙内部可“甲乙”或“乙甲”，共 2 种；③ 总计 24×2 = 48 种。',
+        trap: '最常见丢分点：只算了 4! = 24，忘了甲乙两人内部可以左右互换！'
+      },
+      {
+        id: 'q_combo_2',
+        module: 'combo',
+        tag: '排列组合 · 插空法',
+        stem: '5 名干部（甲、乙、丙、丁、戊）站成一排合影，要求甲、乙两人不能相邻，共有多少种不同的站法？',
+        options: ['48 种', '60 种', '72 种', '96 种'],
+        answer: 2,
+        hint: '“不能相邻”→ 先排丙丁戊 3 人，再数出他们周围的 4 个空位，把甲乙插进去！',
+        explain: '① 先排丙丁戊 3 人：3×2×1 = 6 种；② 3 人形成 4 个空位（_丙_丁_戊_）；③ 甲选 1 个空位有 4 种，乙选剩下空位有 3 种，即 4×3 = 12 种；④ 总计 6×12 = 72 种。',
+        trap: '3 个人排好后，包含两头一共有 3+1 = 4 个空位，别漏掉最左和最右两个空位！'
+      }
+    ];
+
+    const FLASHCARDS = [
+      { id: 'fc1', front: '看到“甲独做A天，乙独做B天”', tag: '工程问题', back: '设总量 = A 和 B 的最小公倍数！\n千万别列分数 1/A + 1/B，设整数直接加减效率，30秒出答案。' },
+      { id: 'fc2', front: '看到“加价 X%，再打 Y 折”求利润率', tag: '经济利润', back: '直接设成本 = 100 元！\n定价 = 100×(1+X%)，折后价 = 定价×折扣，减 100 就是利润率。' },
+      { id: 'fc3', front: '分不清相遇和追及该加还是减？', tag: '行程问题', back: '面对面相遇 = 速度和（两人合力消灭距离）；\n同方向追及 = 速度差（快车每小时多追一点）。' },
+      { id: 'fc4', front: '两集合容斥总忘正负号？', tag: '容斥原理', back: 'A + B - 都满足 = 总数 - 都不满足。\n口诀：两边之和，减去多算一遍的交集！' },
+      { id: 'fc5', front: '溶液混合 / 男女平均分混合', tag: '十字交叉', back: '高减中、中减低，交叉得份数比。\n检验法：混合值离谁近，谁的份量就更大！' },
+      { id: 'fc6', front: '排队“必须相邻” vs “不能相邻”', tag: '排列组合', back: '相邻用【捆绑法】（绑成1体再内部松绑）；\n不相邻用【插空法】（先排别人，再插两头+中间空位）。' },
+      { id: 'fc7', front: '题干出现“比例 A:B”或“分数”', tag: '数字整除秒杀', back: '先看选项倍数！如已校对:未校对 = 4:5，则总数一定是 4+5=9 的倍数，直接秒杀选项！' },
+      { id: 'fc8', front: '京考考场只剩 8 分钟做数量怎么办？', tag: '考场保分SOP', back: '① 绝不全蒙放弃（京考基础题多）；\n② 专挑题干短的工程/利润/容斥/整除做 4-6 道稳拿；\n③ 剩余题结合选项均匀分布统一蒙一个未选过的字母。' }
+    ];
+
+    const SPEED_DRILLS = [
+      {
+        id: 'sd1',
+        clue: '出版社编辑校对一本书，已校对与未校对的页数比为 4:5，后来又校对了 60 页，两者之比变为 5:4。这本书共有多少页？',
+        trick: '4 + 5 = 9，总页数必须是 9 的倍数！',
+        options: ['240', '300', '500', '540'],
+        answer: 3
+      },
+      {
+        id: 'sd2',
+        clue: '某科室男、女职工人数之比为 5:7，则该科室总人数可能是多少？',
+        trick: '5 + 7 = 12，总人数必须是 12 的倍数！',
+        options: ['44', '48', '50', '54'],
+        answer: 1
+      },
+      {
+        id: 'sd3',
+        clue: '某公司今年男员工人数比去年减少 6%，问今年男员工人数可能是多少？',
+        trick: '减少 6% = 94% = 47/50，今年男员工必须是 47 的倍数（47×7=329）！',
+        options: ['329', '350', '371', '504'],
+        answer: 0
+      },
+      {
+        id: 'sd4',
+        clue: '一批抗疫物资每辆货车装 7 箱正好全部装完，这批物资总数可能是？',
+        trick: '总箱数必须能被 7 整除（119 = 7 × 17）！',
+        options: ['110', '115', '119', '124'],
+        answer: 2
+      }
+    ];
+
+    // ==================== STATE MANAGEMENT ====================
+    const STORAGE_KEY = 'jingkao_math_visual_v1';
+    let state = {
+      activeTab: 'home',
+      activeModule: 'work',
+      quizFilter: 'all',
+      quizAnswers: {},
+      quizHintsOpen: {},
+      flippedCards: {},
+      masteredCards: {},
+      drillIndex: 0,
+      drillSelected: null,
+      // Lab states
+      work: { tA: 10, tB: 15, mode: 'coop', preDays: 2, animProgress: 1, playing: false },
+      profit: { cost: 100, markup: 50, discount: 8.0 },
+      motion: { mode: 'meet', dist: 360, vA: 70, vB: 50, tFrac: 0.5, playing: false },
+      venn: { total: 80, a: 48, b: 42, ab: 20 },
+      cross: { cA: 40, cB: 10, cM: 20 },
+      combo: { mode: 'bind', n: 5, step: 3 }
+    };
+
+    let animTimers = { work: null, motion: null };
+    let toastTimer = null;
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.quizAnswers) state.quizAnswers = parsed.quizAnswers;
+          if (parsed.masteredCards) state.masteredCards = parsed.masteredCards;
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          quizAnswers: state.quizAnswers,
+          masteredCards: state.masteredCards
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const txt = document.getElementById('toast-msg');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function stopAllAnimations() {
+      if (animTimers.work) { cancelAnimationFrame(animTimers.work); animTimers.work = null; }
+      if (animTimers.motion) { cancelAnimationFrame(animTimers.motion); animTimers.motion = null; }
+      state.work.playing = false;
+      state.motion.playing = false;
+    }
+
+    // ==================== MATH HELPERS ====================
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a));
+      b = Math.abs(Math.round(b));
+      while (b) { const t = b; b = a % b; a = t; }
+      return a || 1;
+    }
+    function lcm(a, b) {
+      return Math.round((a * b) / gcd(a, b));
+    }
+    function fact(n) {
+      let r = 1;
+      for (let i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+    function perm(n, k) {
+      if (k > n || k < 0) return 0;
+      let r = 1;
+      for (let i = 0; i < k; i++) r *= (n - i);
+      return r;
+    }
+    function fmtNum(val, dec = 2) {
+      if (!isFinite(val)) return '—';
+      const rounded = Number(val.toFixed(dec));
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    // ==================== HEADER PROGRESS ====================
+    function updateHeaderProgress() {
+      const total = QUESTIONS.length;
+      const correctCount = QUESTIONS.filter(q => state.quizAnswers[q.id] === q.answer).length;
+      const txt = document.getElementById('header-progress-text');
+      const ring = document.getElementById('header-progress-ring');
+      if (txt) txt.textContent = `${correctCount} / ${total}`;
+      if (ring) {
+        const circ = 87.96;
+        ring.setAttribute('stroke-dashoffset', String(circ * (1 - correctCount / total)));
+      }
+    }
+
+    function updateNavStyles() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === state.activeTab;
+        btn.className = active
+          ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 transition-colors'
+          : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-700 transition-colors';
+      });
+    }
+
+    // ==================== VIEW 1: HOME (ROI MAP) ====================
+    function renderHome() {
+      const totalQ = QUESTIONS.length;
+      const answeredQ = Object.keys(state.quizAnswers).length;
+      const correctQ = QUESTIONS.filter(q => state.quizAnswers[q.id] === q.answer).length;
+      const pct = Math.round((correctQ / totalQ) * 100);
+
+      const tier1 = MODULES.filter(m => m.tier === 1);
+      const tier2 = MODULES.filter(m => m.tier === 2);
+
+      const renderModuleCard = (m) => {
+        const modQs = QUESTIONS.filter(q => q.module === m.id);
+        const modDone = modQs.filter(q => state.quizAnswers[q.id] === q.answer).length;
+        const starsHtml = '★'.repeat(m.stars) + '☆'.repeat(5 - m.stars);
+        return `
+          <button type="button" data-open-module="${m.id}" class="w-full text-left bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm active:scale-[0.98] transition-all flex items-start gap-3">
+            <div class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-2xl shrink-0">${m.icon}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-900 text-[15px]">${m.name}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${modDone === modQs.length ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700'}">
+                  ${modDone === modQs.length ? '已通关' : `已掌握 ${modDone}/${modQs.length}`}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">${m.tagline}</p>
+              <div class="flex items-center justify-between mt-2 text-[11px]">
+                <span class="text-amber-500 tracking-tight">友好度 ${starsHtml}</span>
+                <span class="text-slate-400">${m.freq} · 点此动手学 →</span>
+              </div>
+            </div>
+          </button>
+        `;
+      };
+
+      return `
+        <!-- Hero Strategy Banner -->
+        <section class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-2xl p-4 text-white shadow-md">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-full">北京京考行测 · 数量关系战略</span>
+            <span class="text-xs font-bold text-amber-300">目标：保 8 争 12</span>
+          </div>
+          <h2 class="text-lg font-bold leading-snug">文科生别硬算，用“图感”秒杀基础题</h2>
+          <p class="text-xs text-indigo-100/90 mt-1.5 leading-relaxed">
+            近年京考数量关系题量稳定且基础题占比高，直接全蒙太吃亏。抓住下面 6 大高性价比模型，考场挑做 5–8 道就能拉开分差。
+          </p>
+          <div class="mt-3.5 bg-white/10 rounded-xl p-2.5 flex items-center justify-between gap-3">
+            <div class="flex-1">
+              <div class="flex justify-between text-[11px] text-indigo-100 mb-1">
+                <span>当前提分进度（已答 ${answeredQ}/${totalQ} 题）</span>
+                <span class="font-bold text-white">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <button type="button" data-quick-action="start-lab" class="shrink-0 bg-white text-indigo-700 text-xs font-bold px-3 py-2 rounded-xl shadow-sm active:scale-95 transition">
+              开始实验
+            </button>
+          </div>
+        </section>
+
+        <!-- Tier 1 -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>第一梯队 · 必拿送分题
+            </h3>
+            <span class="text-[11px] text-slate-400">上手最快 · 2分钟内稳拿</span>
+          </div>
+          <div class="space-y-2.5">
+            ${tier1.map(renderModuleCard).join('')}
+          </div>
+        </section>
+
+        <!-- Tier 2 -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>第二梯队 · 高性价比抢分题
+            </h3>
+            <span class="text-[11px] text-slate-400">套路固定 · 画图即出</span>
+          </div>
+          <div class="space-y-2.5">
+            ${tier2.map(renderModuleCard).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // ==================== VIEW 2: VISUAL LAB ====================
+    function renderLab() {
+      const mod = MODULES.find(m => m.id === state.activeModule) || MODULES[0];
+      const pillsHtml = MODULES.map(m => {
+        const isAct = m.id === mod.id;
+        return `
+          <button type="button" data-lab-mod="${m.id}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+            isAct ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200'
+          }">${m.icon} ${m.short}</button>
+        `;
+      }).join('');
+
+      let bodyHtml = '';
+      if (mod.id === 'work') bodyHtml = renderWorkLab();
+      else if (mod.id === 'profit') bodyHtml = renderProfitLab();
+      else if (mod.id === 'motion') bodyHtml = renderMotionLab();
+      else if (mod.id === 'venn') bodyHtml = renderVennLab();
+      else if (mod.id === 'cross') bodyHtml = renderCrossLab();
+      else if (mod.id === 'combo') bodyHtml = renderComboLab();
+
+      return `
+        <!-- Module Pill Switcher -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+          ${pillsHtml}
+        </div>
+
+        <!-- Plain-Language Mantra Card -->
+        <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-amber-900">💡 文科生人话口诀 · ${mod.name}</span>
+            <span class="text-[10px] font-semibold bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full">${mod.tierLabel}</span>
+          </div>
+          <p class="text-xs text-amber-950/90 leading-relaxed">${mod.mantra}</p>
+        </div>
+
+        <!-- Interactive Lab Body -->
+        <div id="lab-dynamic-area" class="space-y-3.5">
+          ${bodyHtml}
+        </div>
+
+        <!-- Jump to Quiz CTA -->
+        <button type="button" data-go-quiz="${mod.id}" class="w-full py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
+          <span>⚡ 听懂了！去刷「${mod.name}」京考真题</span>
+        </button>
+      `;
+    }
+
+    // --- LAB 1: 工程问题 ---
+    function renderWorkLab() {
+      const w = state.work;
+      const totalW = lcm(w.tA, w.tB);
+      const eA = totalW / w.tA;
+      const eB = totalW / w.tB;
+      const maxPre = Math.max(1, w.tA - 1);
+      const preDays = Math.min(w.preDays, maxPre);
+      w.preDays = preDays;
+
+      let totalDays = 0;
+      let aShare = 0;
+      let bShare = 0;
+      let coopDays = 0;
+
+      if (w.mode === 'coop') {
+        totalDays = totalW / (eA + eB);
+        coopDays = totalDays;
+        aShare = eA * totalDays;
+        bShare = eB * totalDays;
+      } else {
+        const preWork = eA * preDays;
+        const remWork = Math.max(0, totalW - preWork);
+        coopDays = remWork / (eA + eB);
+        totalDays = preDays + coopDays;
+        aShare = preWork + eA * coopDays;
+        bShare = eB * coopDays;
+      }
+
+      const p = w.animProgress;
+      const curDay = totalDays * p;
+      let curA = 0, curB = 0;
+      if (w.mode === 'coop') {
+        curA = Math.min(aShare, eA * curDay);
+        curB = Math.min(bShare, eB * curDay);
+      } else {
+        if (curDay <= preDays) {
+          curA = eA * curDay;
+          curB = 0;
+        } else {
+          curA = eA * preDays + eA * (curDay - preDays);
+          curB = eB * (curDay - preDays);
+        }
+      }
+      const pctA = Math.min(100, (curA / totalW) * 100);
+      const pctB = Math.min(100 - pctA, (curB / totalW) * 100);
+
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">工程总量槽（已自动赋值为最小公倍数）</span>
+            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">总量 = ${totalW} 块砖</span>
+          </div>
+
+          <!-- Visual Progress Tank -->
+          <div class="space-y-2">
+            <div class="w-full h-11 bg-slate-100 rounded-xl overflow-hidden flex border border-slate-200 relative">
+              <div class="h-full bg-indigo-500 transition-all duration-75 flex items-center justify-center text-[11px] font-bold text-white overflow-hidden" style="width:${pctA}%">
+                ${pctA > 14 ? `甲 ${fmtNum(curA, 1)}` : ''}
+              </div>
+              <div class="h-full bg-emerald-500 transition-all duration-75 flex items-center justify-center text-[11px] font-bold text-white overflow-hidden" style="width:${pctB}%">
+                ${pctB > 14 ? `乙 ${fmtNum(curB, 1)}` : ''}
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <div class="flex items-center gap-3">
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></i>甲效率 ${eA}块/天</span>
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></i>乙效率 ${eB}块/天</span>
+              </div>
+              <span class="font-bold text-slate-700">第 ${fmtNum(curDay, 1)} 天</span>
+            </div>
+          </div>
+
+          <!-- Mode & Play Controls -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+              <button type="button" data-work-mode="coop" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${w.mode === 'coop' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}">同时合作</button>
+              <button type="button" data-work-mode="stage" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${w.mode === 'stage' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}">甲先做再合作</button>
+            </div>
+            <button type="button" id="btn-work-play" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm active:scale-95">
+              ${w.playing ? '⏸ 暂停' : '▶ 播放完工动画'}
+            </button>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-3 pt-1">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600">甲队单独需要</span>
+                <span class="font-bold text-indigo-600">${w.tA} 天（每天 ${eA} 块）</span>
+              </div>
+              <input type="range" id="rng-work-ta" min="4" max="20" step="1" value="${w.tA}" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600">乙队单独需要</span>
+                <span class="font-bold text-emerald-600">${w.tB} 天（每天 ${eB} 块）</span>
+              </div>
+              <input type="range" id="rng-work-tb" min="4" max="20" step="1" value="${w.tB}" class="w-full" />
+            </div>
+            ${w.mode === 'stage' ? `
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-600">甲先单独干</span>
+                  <span class="font-bold text-slate-800">${preDays} 天（完成 ${eA * preDays} 块）</span>
+                </div>
+                <input type="range" id="rng-work-pre" min="1" max="${maxPre}" step="1" value="${preDays}" class="w-full" />
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Step-by-step Readout -->
+          <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1.5 border border-slate-100">
+            <div class="font-bold text-slate-800">🧮 3 步秒算过程（全程无分数）：</div>
+            <div class="text-slate-600">1. 设总量 = lcm(${w.tA}, ${w.tB}) = <strong class="text-slate-900">${totalW}</strong></div>
+            <div class="text-slate-600">2. 合作效率 = ${eA} + ${eB} = <strong class="text-slate-900">${eA + eB} 块/天</strong></div>
+            ${w.mode === 'coop'
+              ? `<div class="text-indigo-700 font-bold">3. 合作完工 = ${totalW} ÷ ${eA + eB} = ${fmtNum(totalDays, 2)} 天</div>`
+              : `<div class="text-indigo-700 font-bold">3. 剩 ${totalW - eA * preDays} 块，合作还需 ${fmtNum(coopDays, 2)} 天（总计 ${fmtNum(totalDays, 2)} 天）</div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 2: 经济利润 ---
+    function renderProfitLab() {
+      const p = state.profit;
+      const listPrice = p.cost * (1 + p.markup / 100);
+      const salePrice = listPrice * (p.discount / 10);
+      const netProfit = salePrice - p.cost;
+      const profitRate = (netProfit / p.cost) * 100;
+      const isLoss = netProfit < 0;
+
+      const maxScale = Math.max(listPrice, p.cost * 1.2);
+      const costW = (p.cost / maxScale) * 100;
+      const listW = (listPrice / maxScale) * 100;
+      const saleW = (salePrice / maxScale) * 100;
+
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">价格瀑布图（打折是砍在标价上！）</span>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isLoss ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}">
+              ${isLoss ? `亏损 ${fmtNum(Math.abs(netProfit), 1)} 元` : `净赚 ${fmtNum(netProfit, 1)} 元`}
+            </span>
+          </div>
+
+          <!-- Visual Bars -->
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-500 mb-0.5">
+                <span>① 进价 / 成本</span><strong class="text-slate-800">¥${p.cost}</strong>
+              </div>
+              <div class="h-6 bg-slate-100 rounded-lg overflow-hidden">
+                <div class="h-full bg-slate-600 rounded-lg transition-all" style="width:${costW}%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-500 mb-0.5">
+                <span>② 标价 / 定价（加价 ${p.markup}%）</span><strong class="text-indigo-700">¥${fmtNum(listPrice, 1)}</strong>
+              </div>
+              <div class="h-6 bg-slate-100 rounded-lg overflow-hidden">
+                <div class="h-full bg-indigo-400 rounded-lg transition-all" style="width:${listW}%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-500 mb-0.5">
+                <span>③ 实际售价（标价打 ${p.discount.toFixed(1)} 折）</span>
+                <strong class="${isLoss ? 'text-rose-600' : 'text-emerald-600'}">¥${fmtNum(salePrice, 1)}</strong>
+              </div>
+              <div class="h-6 bg-slate-100 rounded-lg overflow-hidden relative">
+                <div class="h-full ${isLoss ? 'bg-rose-500' : 'bg-emerald-500'} rounded-lg transition-all" style="width:${saleW}%"></div>
+                <div class="absolute top-0 bottom-0 border-r-2 border-dashed border-slate-800/70" style="left:${costW}%" title="成本红线"></div>
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">虚线为成本红线：售价跌破虚线即亏本！</div>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-3 pt-1">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600">设定成本（推荐赋值 100）</span>
+                <span class="font-bold text-slate-800">¥${p.cost}</span>
+              </div>
+              <input type="range" id="rng-profit-cost" min="50" max="200" step="10" value="${p.cost}" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600">期望加价率</span>
+                <span class="font-bold text-indigo-600">+${p.markup}%</span>
+              </div>
+              <input type="range" id="rng-profit-markup" min="10" max="100" step="5" value="${p.markup}" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600">促销折扣</span>
+                <span class="font-bold text-amber-600">${p.discount.toFixed(1)} 折</span>
+              </div>
+              <input type="range" id="rng-profit-disc" min="5.0" max="10.0" step="0.5" value="${p.discount}" class="w-full" />
+            </div>
+          </div>
+
+          <!-- KPI Summary -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
+              <div class="text-[11px] text-slate-500">单件净利润</div>
+              <div class="text-lg font-extrabold ${isLoss ? 'text-rose-600' : 'text-emerald-600'}">${netProfit >= 0 ? '+' : ''}${fmtNum(netProfit, 1)} 元</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
+              <div class="text-[11px] text-slate-500">实际利润率（利润÷成本）</div>
+              <div class="text-lg font-extrabold ${isLoss ? 'text-rose-600' : 'text-indigo-600'}">${profitRate >= 0 ? '+' : ''}${fmtNum(profitRate, 1)}%</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 3: 行程相遇追及 ---
+    function renderMotionLab() {
+      const m = state.motion;
+      const isMeet = m.mode === 'meet';
+      const relSpeed = isMeet ? (m.vA + m.vB) : (m.vA - m.vB);
+      const impossible = !isMeet && relSpeed <= 0;
+      const totalT = impossible ? 0 : (m.dist / relSpeed);
+      const curT = totalT * m.tFrac;
+
+      // Track positions in SVG coordinate [30, 310]
+      let xA = 30, xB = 310;
+      if (isMeet) {
+        const meetX = 30 + (280 * (m.vA / (m.vA + m.vB)));
+        xA = 30 + (meetX - 30) * m.tFrac;
+        xB = 310 - (310 - meetX) * m.tFrac;
+      } else {
+        // Chase: A starts at 30, B starts at 140; they meet at 310 when tFrac=1
+        if (impossible) {
+          xA = 30 + 60 * m.tFrac;
+          xB = 140 + 110 * m.tFrac;
+        } else {
+          xA = 30 + (310 - 30) * m.tFrac;
+          xB = 140 + (310 - 140) * m.tFrac;
+        }
+      }
+      const gapDist = impossible
+        ? m.dist + Math.abs(relSpeed) * 2 * m.tFrac
+        : Math.max(0, m.dist * (1 - m.tFrac));
+
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+              <button type="button" data-motion-mode="meet" class="px-3 py-1 rounded-lg text-xs font-semibold ${isMeet ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}">相向相遇</button>
+              <button type="button" data-motion-mode="chase" class="px-3 py-1 rounded-lg text-xs font-semibold ${!isMeet ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}">同向追及</button>
+            </div>
+            <button type="button" id="btn-motion-play" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm active:scale-95">
+              ${m.playing ? '⏸ 暂停' : '▶ 动态演示'}
+            </button>
+          </div>
+
+          <!-- SVG Track -->
+          <div class="bg-slate-50 rounded-xl p-2 border border-slate-200/80">
+            <svg viewBox="0 0 340 112" class="w-full h-auto block">
+              <!-- Road line -->
+              <line x1="25" y1="68" x2="315" y2="68" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>
+              <line x1="25" y1="68" x2="315" y2="68" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="6,6"/>
+              <!-- Distance bracket between A and B -->
+              <line x1="${xA}" y1="36" x2="${xB}" y2="36" stroke="${impossible ? '#EF4444' : '#3B5BDB'}" stroke-width="2" stroke-dasharray="3,3"/>
+              <rect x="${(xA + xB)/2 - 44}" y="14" width="88" height="20" rx="10" fill="${impossible ? '#FEE2E2' : '#EEF2FF'}"/>
+              <text x="${(xA + xB)/2}" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="${impossible ? '#DC2626' : '#3B5BDB'}">
+                相距 ${fmtNum(gapDist, 0)} km
+              </text>
+              <!-- Car A -->
+              <g transform="translate(${xA}, 68)">
+                <circle r="13" fill="#3B5BDB"/>
+                <text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">甲</text>
+                <text y="28" text-anchor="middle" font-size="10" font-weight="600" fill="#3B5BDB">${m.vA}→</text>
+              </g>
+              <!-- Car B -->
+              <g transform="translate(${xB}, 68)">
+                <circle r="13" fill="#10B981"/>
+                <text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">乙</text>
+                <text y="28" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">${isMeet ? `←${m.vB}` : `${m.vB}→`}</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Time Scrubber -->
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+              <span>拖动时间轴观察两车位置</span>
+              <span class="font-bold text-indigo-600">${impossible ? '无法追上' : `已行驶 ${fmtNum(curT, 2)} / ${fmtNum(totalT, 2)} 小时`}</span>
+            </div>
+            <input type="range" id="rng-motion-t" min="0" max="1" step="0.02" value="${m.tFrac}" class="w-full" />
+          </div>
+
+          <!-- Parameter Sliders -->
+          <div class="space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600">初始距离 S</span><span class="font-bold text-slate-800">${m.dist} km</span>
+              </div>
+              <input type="range" id="rng-motion-dist" min="100" max="600" step="20" value="${m.dist}" class="w-full" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-indigo-600 font-semibold">甲车速度</span><span class="font-bold">${m.vA}</span>
+                </div>
+                <input type="range" id="rng-motion-va" min="20" max="120" step="10" value="${m.vA}" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-emerald-600 font-semibold">乙车速度</span><span class="font-bold">${m.vB}</span>
+                </div>
+                <input type="range" id="rng-motion-vb" min="20" max="120" step="10" value="${m.vB}" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Formula Box -->
+          <div class="rounded-xl p-3 text-xs border ${impossible ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-slate-50 border-slate-100 text-slate-700'}">
+            ${impossible
+              ? `<strong>⚠️ 追不上！</strong>同向追及中，后车甲（${m.vA}）必须比前车乙（${m.vB}）跑得更快，才能拉近距离。请调大甲车速度！`
+              : `<strong>🧮 核心直觉：</strong>${isMeet ? `每小时两人合力消灭 ${m.vA}+${m.vB} = <b>${relSpeed} km</b>` : `每小时甲比乙多跑 ${m.vA}-${m.vB} = <b>${relSpeed} km</b>`}，所以需要 <b>${m.dist} ÷ ${relSpeed} = ${fmtNum(totalT, 2)} 小时</b>${isMeet ? '相遇' : '追上'}！`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 4: 容斥原理 ---
+    function renderVennLab() {
+      const v = state.venn;
+      const maxAB = Math.min(v.a, v.b);
+      if (v.ab > maxAB) v.ab = maxAB;
+      const minAB = Math.max(0, v.a + v.b - v.total);
+      if (v.ab < minAB) v.ab = minAB;
+
+      const onlyA = v.a - v.ab;
+      const onlyB = v.b - v.ab;
+      const atLeastOne = v.a + v.b - v.ab;
+      const neither = v.total - atLeastOne;
+
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">两集合交互文氏图（总人数 ${v.total}）</span>
+            <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2.5 py-0.5 rounded-full">都不满足 = ${neither} 人</span>
+          </div>
+
+          <!-- SVG Venn Diagram -->
+          <div class="bg-slate-50 rounded-xl p-2 border border-slate-200/80">
+            <svg viewBox="0 0 340 160" class="w-full h-auto block">
+              <rect x="6" y="6" width="328" height="148" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4,4"/>
+              <text x="18" y="25" font-size="11" font-weight="600" fill="#64748B">总人群 T = ${v.total}</text>
+              <text x="322" y="144" text-anchor="end" font-size="11" font-weight="700" fill="#64748B">都不满足：${neither} 人</text>
+              <!-- Circle A -->
+              <circle cx="132" cy="84" r="54" fill="#6366F1" fill-opacity="0.22" stroke="#4F46E5" stroke-width="2"/>
+              <!-- Circle B -->
+              <circle cx="208" cy="84" r="54" fill="#10B981" fill-opacity="0.22" stroke="#059669" stroke-width="2"/>
+              <!-- Labels -->
+              <text x="104" y="76" text-anchor="middle" font-size="11" font-weight="600" fill="#3730A3">仅 A</text>
+              <text x="104" y="96" text-anchor="middle" font-size="16" font-weight="800" fill="#312E81">${onlyA}</text>
+              <text x="170" y="74" text-anchor="middle" font-size="10" font-weight="700" fill="#B45309">重复交集</text>
+              <text x="170" y="96" text-anchor="middle" font-size="18" font-weight="800" fill="#D97706" class="pulse-soft">${v.ab}</text>
+              <text x="236" y="76" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">仅 B</text>
+              <text x="236" y="96" text-anchor="middle" font-size="16" font-weight="800" fill="#064E3B">${onlyB}</text>
+            </svg>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span class="text-slate-600">总人数 T</span><span class="font-bold">${v.total}</span></div>
+                <input type="range" id="rng-venn-t" min="60" max="150" step="5" value="${v.total}" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span class="text-amber-600 font-semibold">两项都满足</span><span class="font-bold text-amber-600">${v.ab}</span></div>
+                <input type="range" id="rng-venn-ab" min="${minAB}" max="${maxAB}" step="1" value="${v.ab}" class="w-full" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span class="text-indigo-600 font-semibold">满足 A</span><span class="font-bold">${v.a}</span></div>
+                <input type="range" id="rng-venn-a" min="10" max="${v.total}" step="2" value="${v.a}" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span class="text-emerald-600 font-semibold">满足 B</span><span class="font-bold">${v.b}</span></div>
+                <input type="range" id="rng-venn-b" min="10" max="${v.total}" step="2" value="${v.b}" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1 border border-slate-100">
+            <div class="font-bold text-slate-800">🧮 为什么必须减一次 ${v.ab}？</div>
+            <div class="text-slate-600">直接加 A+B = ${v.a}+${v.b} = ${v.a + v.b}，中间交集被算了两遍！</div>
+            <div class="text-indigo-700 font-bold">至少满足一项 = ${v.a} + ${v.b} - ${v.ab} = ${atLeastOne} 人 → 都不满足 = ${v.total} - ${atLeastOne} = ${neither} 人</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 5: 十字交叉 ---
+    function renderCrossLab() {
+      const c = state.cross;
+      if (c.cA <= c.cB + 4) c.cA = c.cB + 5;
+      if (c.cM >= c.cA) c.cM = c.cA - 1;
+      if (c.cM <= c.cB) c.cM = c.cB + 1;
+
+      const diffA = c.cM - c.cB; // weight of A
+      const diffB = c.cA - c.cM; // weight of B
+      const g = gcd(diffA, diffB);
+      const rA = diffA / g;
+      const rB = diffB / g;
+      const pctA = Math.round((diffA / (diffA + diffB)) * 100);
+      const pctB = 100 - pctA;
+
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">十字交叉图（自动约分最简比）</span>
+            <span class="text-xs font-bold bg-amber-50 text-amber-800 px-2.5 py-0.5 rounded-full">份量比 A : B = ${rA} : ${rB}</span>
+          </div>
+
+          <!-- SVG Cross Diagram -->
+          <div class="bg-slate-50 rounded-xl p-2 border border-slate-200/80">
+            <svg viewBox="0 0 340 132" class="w-full h-auto block">
+              <!-- Cross lines -->
+              <line x1="92" y1="34" x2="236" y2="98" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3"/>
+              <line x1="92" y1="98" x2="236" y2="34" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3"/>
+              <!-- Left Nodes -->
+              <rect x="16" y="16" width="76" height="36" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
+              <text x="54" y="30" text-anchor="middle" font-size="10" fill="#4338CA">高浓度 A</text>
+              <text x="54" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#312E81">${c.cA}%</text>
+
+              <rect x="16" y="80" width="76" height="36" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+              <text x="54" y="94" text-anchor="middle" font-size="10" fill="#047857">低浓度 B</text>
+              <text x="54" y="109" text-anchor="middle" font-size="14" font-weight="800" fill="#064E3B">${c.cB}%</text>
+
+              <!-- Center Mix Node -->
+              <circle cx="164" cy="66" r="24" fill="#F59E0B"/>
+              <text x="164" y="63" text-anchor="middle" font-size="9" font-weight="600" fill="#FFFBEB">混合后</text>
+              <text x="164" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF">${c.cM}%</text>
+
+              <!-- Right Diff Nodes -->
+              <rect x="236" y="16" width="88" height="36" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+              <text x="280" y="30" text-anchor="middle" font-size="9" fill="#64748B">A 占份数 (${c.cM}-${c.cB})</text>
+              <text x="280" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#4F46E5">${diffA} 份</text>
+
+              <rect x="236" y="80" width="88" height="36" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+              <text x="280" y="94" text-anchor="middle" font-size="9" fill="#64748B">B 占份数 (${c.cA}-${c.cM})</text>
+              <text x="280" y="109" text-anchor="middle" font-size="14" font-weight="800" fill="#059669">${diffB} 份</text>
+            </svg>
+          </div>
+
+          <!-- Proportion Bar -->
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-indigo-600">A 占 ${pctA}%</span>
+              <span class="text-emerald-600">B 占 ${pctB}%</span>
+            </div>
+            <div class="h-3.5 rounded-full overflow-hidden flex bg-slate-100">
+              <div class="bg-indigo-500 h-full transition-all" style="width:${pctA}%"></div>
+              <div class="bg-emerald-500 h-full transition-all" style="width:${pctB}%"></div>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-indigo-600 font-semibold">高浓度 A</span><span class="font-bold">${c.cA}%</span></div>
+              <input type="range" id="rng-cross-a" min="30" max="80" step="2" value="${c.cA}" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-emerald-600 font-semibold">低浓度 B</span><span class="font-bold">${c.cB}%</span></div>
+              <input type="range" id="rng-cross-b" min="4" max="${Math.min(40, c.cA - 6)}" step="2" value="${c.cB}" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-amber-600 font-semibold">混合目标浓度</span><span class="font-bold text-amber-600">${c.cM}%</span></div>
+              <input type="range" id="rng-cross-m" min="${c.cB + 1}" max="${c.cA - 1}" step="1" value="${c.cM}" class="w-full" />
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 text-xs border border-slate-100 text-slate-700 leading-relaxed">
+            <strong>⚖️ 跷跷板直觉：</strong>混合浓度 ${c.cM}% 距离 <b>${diffA > diffB ? `A(${c.cA}%)` : diffA < diffB ? `B(${c.cB}%)` : '两者'}</b> ${diffA === diffB ? '一样近，所以两者 1:1 对半倒' : `更近，所以 <b>${diffA > diffB ? 'A' : 'B'}</b> 倒得更多`}（最简比 <b>${rA} : ${rB}</b>）。
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAB 6: 排列组合 (捆绑 & 插空) ---
+    function renderComboLab() {
+      const cb = state.combo;
+      const names = ['甲', '乙', '丙', '丁', '戊', '己'].slice(0, cb.n);
+      const others = names.slice(2);
+      const isBind = cb.mode === 'bind';
+
+      let ans = 0;
+      let visualHtml = '';
+      let stepsHtml = '';
+
+      if (isBind) {
+        const outer = fact(cb.n - 1);
+        const inner = 2;
+        ans = outer * inner;
+        visualHtml = `
+          <div class="flex items-center justify-center gap-2 flex-wrap py-3">
+            <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border-2 border-dashed border-rose-500 bg-rose-50 relative">
+              <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-rose-500 text-white text-[9px] font-bold px-1.5 rounded-full whitespace-nowrap">捆成1块(内部×2)</span>
+              <div class="w-9 h-9 rounded-lg bg-rose-500 text-white font-bold flex items-center justify-center text-sm shadow-sm">甲</div>
+              <div class="w-9 h-9 rounded-lg bg-rose-500 text-white font-bold flex items-center justify-center text-sm shadow-sm">乙</div>
+            </div>
+            ${others.map(nm => `<div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold flex items-center justify-center text-sm">${nm}</div>`).join('')}
+          </div>
+        `;
+        stepsHtml = `
+          <div>1. <b>捆绑</b>：把甲、乙用绳子绑成 1 个大块，场上共有 <b>${cb.n - 1}</b> 个大块。</div>
+          <div>2. <b>整体排</b>：${cb.n - 1} 个大块排队 = A(${cb.n - 1},${cb.n - 1}) = <b>${outer} 种</b>。</div>
+          <div>3. <b>内部松绑</b>：甲乙可左右互换 = A(2,2) = <b>2 种</b>。</div>
+          <div class="text-rose-700 font-bold pt-0.5">总计：${outer} × 2 = ${ans} 种站法</div>
+        `;
+      } else {
+        const othersPerm = fact(cb.n - 2);
+        const gaps = cb.n - 1;
+        const insertPerm = perm(gaps, 2);
+        ans = othersPerm * insertPerm;
+        let rowItems = [`<span class="w-6 h-8 rounded-lg bg-emerald-100 border border-dashed border-emerald-500 text-emerald-700 font-bold text-xs flex items-center justify-center">空</span>`];
+        others.forEach(nm => {
+          rowItems.push(`<div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold flex items-center justify-center text-sm">${nm}</div>`);
+          rowItems.push(`<span class="w-6 h-8 rounded-lg bg-emerald-100 border border-dashed border-emerald-500 text-emerald-700 font-bold text-xs flex items-center justify-center">空</span>`);
+        });
+        visualHtml = `
+          <div class="py-2 space-y-2">
+            <div class="flex items-center justify-center gap-1 flex-wrap">${rowItems.join('')}</div>
+            <div class="text-center text-[11px] text-emerald-700 font-semibold">👆 先排其余 ${others.length} 人，一共产生 ${gaps} 个绿色空位，把「甲、乙」插进去！</div>
+          </div>
+        `;
+        stepsHtml = `
+          <div>1. <b>先排其他人</b>：丙…共 ${others.length} 人排队 = A(${others.length},${others.length}) = <b>${othersPerm} 种</b>。</div>
+          <div>2. <b>数空位</b>：${others.length} 人含两头共有 <b>${gaps} 个空位</b>。</div>
+          <div>3. <b>选空插人</b>：甲乙选 2 个空位插入 = A(${gaps},2) = ${gaps}×${gaps - 1} = <b>${insertPerm} 种</b>。</div>
+          <div class="text-emerald-700 font-bold pt-0.5">总计：${othersPerm} × ${insertPerm} = ${ans} 种站法</div>
+        `;
+      }
+
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+              <button type="button" data-combo-mode="bind" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${isBind ? 'bg-white text-rose-600 shadow-sm' : 'text-slate-500'}">相邻→捆绑法</button>
+              <button type="button" data-combo-mode="gap" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${!isBind ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'}">不相邻→插空法</button>
+            </div>
+            <span class="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-full">共 ${ans} 种</span>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+            ${visualHtml}
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-600">排队总人数 N（含甲、乙）</span>
+              <span class="font-bold text-indigo-600">${cb.n} 人</span>
+            </div>
+            <input type="range" id="rng-combo-n" min="4" max="6" step="1" value="${cb.n}" class="w-full" />
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1.5 border border-slate-100 text-slate-700">
+            ${stepsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== VIEW 3: QUIZ ====================
+    function renderQuiz() {
+      const list = state.quizFilter === 'all'
+        ? QUESTIONS
+        : QUESTIONS.filter(q => q.module === state.quizFilter);
+
+      const filterPills = [
+        { id: 'all', label: `全部 (${QUESTIONS.length})` },
+        ...MODULES.map(m => ({ id: m.id, label: m.short }))
+      ].map(f => `
+        <button type="button" data-quiz-filter="${f.id}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+          state.quizFilter === f.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'
+        }">${f.label}</button>
+      `).join('');
+
+      const cardsHtml = list.map((q, idx) => {
+        const picked = state.quizAnswers[q.id];
+        const answered = picked !== undefined;
+        const isCorrect = picked === q.answer;
+        const hintOpen = !!state.quizHintsOpen[q.id];
+        const letters = ['A', 'B', 'C', 'D'];
+
+        return `
+          <article class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">${q.tag}</span>
+              <span class="text-[11px] text-slate-400">第 ${idx + 1} / ${list.length} 题</span>
+            </div>
+            <p class="text-[13.5px] text-slate-800 font-medium leading-relaxed">${q.stem}</p>
+
+            <!-- Hint Toggle -->
+            ${!answered ? `
+              <div>
+                <button type="button" data-toggle-hint="${q.id}" class="text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-lg transition">
+                  ${hintOpen ? '🙈 收起秒杀提示' : '💡 没思路？看文科生秒杀提示'}
+                </button>
+                ${hintOpen ? `<div class="mt-2 text-xs text-amber-900 bg-amber-50/70 border border-amber-200/70 rounded-xl p-2.5 leading-relaxed">${q.hint}</div>` : ''}
+              </div>
+            ` : ''}
+
+            <!-- Options -->
+            <div class="grid grid-cols-2 gap-2">
+              ${q.options.map((opt, oi) => {
+                let cls = 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-indigo-50/60';
+                if (answered) {
+                  if (oi === q.answer) cls = 'bg-emerald-50 border-emerald-500 text-emerald-800 font-bold';
+                  else if (oi === picked && oi !== q.answer) cls = 'bg-rose-50 border-rose-500 text-rose-800';
+                  else cls = 'bg-slate-50 border-slate-200 text-slate-400';
+                }
+                return `
+                  <button type="button" data-pick-q="${q.id}" data-pick-opt="${oi}" class="text-left px-3 py-2.5 rounded-xl border text-xs transition active:scale-[0.98] ${cls}">
+                    <span class="inline-block w-4 font-bold">${letters[oi]}.</span>${opt}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Explanation -->
+            ${answered ? `
+              <div class="rounded-xl p-3 text-xs space-y-1.5 border ${isCorrect ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'}">
+                <div class="font-bold ${isCorrect ? 'text-emerald-800' : 'text-rose-800'}">
+                  ${isCorrect ? '✅ 答对了！继续保持' : `❌ 正确答案是 ${letters[q.answer]}`}
+                </div>
+                <div class="text-slate-700 leading-relaxed"><strong>秒懂解析：</strong>${q.explain}</div>
+                <div class="text-amber-800 leading-relaxed"><strong>⚠️ 避坑：</strong>${q.trap}</div>
+                <div class="pt-1">
+                  <button type="button" data-open-module="${q.module}" class="text-indigo-700 font-bold underline underline-offset-2">
+                    🔬 去可视化实验室动态演示此类题 →
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      return `
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">⚡ 京考高频真题实战</h2>
+          <button type="button" id="btn-reset-quiz" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg">重置刷题记录</button>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+          ${filterPills}
+        </div>
+        <div class="space-y-3.5">
+          ${cardsHtml}
+        </div>
+      `;
+    }
+
+    // ==================== VIEW 4: CHEATSHEET & EXAM STRATEGY ====================
+    function renderCheatsheet() {
+      const drill = SPEED_DRILLS[state.drillIndex % SPEED_DRILLS.length];
+      const letters = ['A', 'B', 'C', 'D'];
+      const dSel = state.drillSelected;
+
+      const cardsHtml = FLASHCARDS.map(fc => {
+        const isFlipped = !!state.flippedCards[fc.id];
+        const isMastered = !!state.masteredCards[fc.id];
+        return `
+          <div class="relative h-32 cursor-pointer" style="perspective: 900px;" data-flip-card="${fc.id}">
+            <div class="flashcard-inner w-full h-full relative ${isFlipped ? 'flashcard-flipped' : ''}">
+              <!-- Front -->
+              <div class="flashcard-face absolute inset-0 bg-white rounded-2xl p-3.5 border ${isMastered ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${fc.tag}</span>
+                  <span class="text-[10px] text-slate-400">${isMastered ? '✅ 已牢记' : '点击翻转 ↻'}</span>
+                </div>
+                <div class="text-sm font-bold text-slate-800 leading-snug">${fc.front}</div>
+                <div class="text-[10px] text-slate-400">考场条件反射训练</div>
+              </div>
+              <!-- Back -->
+              <div class="flashcard-face flashcard-back absolute inset-0 bg-indigo-600 text-white rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
+                <div class="text-xs leading-relaxed whitespace-pre-line font-medium">${fc.back}</div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="text-[10px] text-indigo-200">点卡片翻回正面</span>
+                  <button type="button" data-master-card="${fc.id}" class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${isMastered ? 'bg-emerald-400 text-slate-900' : 'bg-white/20 text-white'}">
+                    ${isMastered ? '已记住 ✓' : '标记已记住'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <!-- 3-Second Divisibility Speed Drill -->
+        <section class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-4 shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">⚡ 3秒整除秒杀小游戏</span>
+            <span class="text-[11px] text-slate-300">${(state.drillIndex % SPEED_DRILLS.length) + 1} / ${SPEED_DRILLS.length}</span>
+          </div>
+          <p class="text-xs text-slate-100 leading-relaxed">${drill.clue}</p>
+          <div class="grid grid-cols-4 gap-2">
+            ${drill.options.map((o, i) => {
+              let cls = 'bg-white/10 hover:bg-white/20 border-white/15 text-white';
+              if (dSel !== null) {
+                if (i === drill.answer) cls = 'bg-emerald-500 border-emerald-400 text-white font-bold';
+                else if (i === dSel) cls = 'bg-rose-500 border-rose-400 text-white';
+              }
+              return `<button type="button" data-drill-opt="${i}" class="py-2 rounded-xl border text-xs font-semibold transition ${cls}">${letters[i]}.${o}</button>`;
+            }).join('')}
+          </div>
+          ${dSel !== null ? `
+            <div class="bg-white/10 rounded-xl p-2.5 text-xs flex items-center justify-between gap-2">
+              <span class="text-amber-200 leading-snug">${drill.trick}</span>
+              <button type="button" id="btn-next-drill" class="shrink-0 bg-amber-400 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-xs">下一题 →</button>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- Exam Room SOP -->
+        <section class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-900">⏱️ 文科生京考考场 10 分钟拿分 SOP</h3>
+          <ol class="text-xs text-slate-600 space-y-2 list-decimal list-inside leading-relaxed">
+            <li><strong class="text-slate-800">答题顺序：</strong>常识 → 言语 → 判断 → 资料分析（保底） → 最后留 10–15 分钟给数量关系。</li>
+            <li><strong class="text-slate-800">先扫题干长短：</strong>优先挑 3 行以内的<span class="text-indigo-700 font-semibold">工程、经济利润、基础行程、容斥</span>题做，稳拿 4–6 分。</li>
+            <li><strong class="text-slate-800">遇比例先看整除：</strong>看到“甲:乙=4:5”立刻查选项倍数，不用列方程直接秒杀。</li>
+            <li><strong class="text-slate-800">剩余题别空着：</strong>把没时间做的题结合已选选项分布，统一蒙出现最少的字母。</li>
+          </ol>
+        </section>
+
+        <!-- Flashcards -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-sm font-bold text-slate-800">🃏 高频口诀翻转卡（点击翻转）</h3>
+            <span class="text-[11px] text-emerald-600 font-semibold">已记住 ${Object.values(state.masteredCards).filter(Boolean).length}/${FLASHCARDS.length}</span>
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            ${cardsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    // ==================== RENDER & EVENT BINDING ====================
+    function renderApp() {
+      const main = document.getElementById('main-content');
+      if (!main) return;
+      if (state.activeTab === 'home') main.innerHTML = renderHome();
+      else if (state.activeTab === 'lab') main.innerHTML = renderLab();
+      else if (state.activeTab === 'quiz') main.innerHTML = renderQuiz();
+      else if (state.activeTab === 'cheatsheet') main.innerHTML = renderCheatsheet();
+
+      updateHeaderProgress();
+      updateNavStyles();
+      bindDynamicEvents();
+    }
+
+    function updateLabOnly() {
+      const area = document.getElementById('lab-dynamic-area');
+      if (!area) return;
+      const id = state.activeModule;
+      if (id === 'work') area.innerHTML = renderWorkLab();
+      else if (id === 'profit') area.innerHTML = renderProfitLab();
+      else if (id === 'motion') area.innerHTML = renderMotionLab();
+      else if (id === 'venn') area.innerHTML = renderVennLab();
+      else if (id === 'cross') area.innerHTML = renderCrossLab();
+      else if (id === 'combo') area.innerHTML = renderComboLab();
+      bindLabControls();
+    }
+
+    function bindDynamicEvents() {
+      // Home & cross-view module open
+      document.querySelectorAll('[data-open-module]').forEach(el => {
+        el.addEventListener('click', () => {
+          stopAllAnimations();
+          state.activeModule = el.dataset.openModule;
+          state.activeTab = 'lab';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          renderApp();
+        });
+      });
+
+      const startLabBtn = document.querySelector('[data-quick-action="start-lab"]');
+      if (startLabBtn) {
+        startLabBtn.addEventListener('click', () => {
+          stopAllAnimations();
+          state.activeTab = 'lab';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          renderApp();
+        });
+      }
+
+      // Lab module pills
+      document.querySelectorAll('[data-lab-mod]').forEach(el => {
+        el.addEventListener('click', () => {
+          stopAllAnimations();
+          state.activeModule = el.dataset.labMod;
+          renderApp();
+        });
+      });
+
+      // Jump from lab to quiz
+      document.querySelectorAll('[data-go-quiz]').forEach(el => {
+        el.addEventListener('click', () => {
+          stopAllAnimations();
+          state.quizFilter = el.dataset.goQuiz;
+          state.activeTab = 'quiz';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          renderApp();
+        });
+      });
+
+      // Quiz filters & answers
+      document.querySelectorAll('[data-quiz-filter]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.quizFilter = el.dataset.quizFilter;
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('[data-toggle-hint]').forEach(el => {
+        el.addEventListener('click', () => {
+          const qid = el.dataset.toggleHint;
+          state.quizHintsOpen[qid] = !state.quizHintsOpen[qid];
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('[data-pick-q]').forEach(el => {
+        el.addEventListener('click', () => {
+          const qid = el.dataset.pickQ;
+          const oi = Number(el.dataset.pickOpt);
+          state.quizAnswers[qid] = oi;
+          saveState();
+          const q = QUESTIONS.find(x => x.id === qid);
+          if (q && oi === q.answer) showToast('🎉 秒杀成功！');
+          else showToast('💡 看看下方避坑解析吧');
+          renderApp();
+        });
+      });
+
+      const resetQuizBtn = document.getElementById('btn-reset-quiz');
+      if (resetQuizBtn) {
+        resetQuizBtn.addEventListener('click', () => {
+          state.quizAnswers = {};
+          state.quizHintsOpen = {};
+          saveState();
+          showToast('已重置刷题记录');
+          renderApp();
+        });
+      }
+
+      // Cheatsheet flashcards & speed drill
+      document.querySelectorAll('[data-flip-card]').forEach(el => {
+        el.addEventListener('click', () => {
+          const fid = el.dataset.flipCard;
+          state.flippedCards[fid] = !state.flippedCards[fid];
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('[data-master-card]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const fid = el.dataset.masterCard;
+          state.masteredCards[fid] = !state.masteredCards[fid];
+          saveState();
+          showToast(state.masteredCards[fid] ? '已标记为牢记！' : '已取消标记');
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('[data-drill-opt]').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = Number(el.dataset.drillOpt);
+          state.drillSelected = idx;
+          const drill = SPEED_DRILLS[state.drillIndex % SPEED_DRILLS.length];
+          if (idx === drill.answer) showToast('⚡ 3秒整除秒杀！');
+          else showToast('差一点，看看倍数规律！');
+          renderApp();
+        });
+      });
+
+      const nextDrillBtn = document.getElementById('btn-next-drill');
+      if (nextDrillBtn) {
+        nextDrillBtn.addEventListener('click', () => {
+          state.drillIndex = (state.drillIndex + 1) % SPEED_DRILLS.length;
+          state.drillSelected = null;
+          renderApp();
+        });
+      }
+
+      bindLabControls();
+    }
+
+    function bindLabControls() {
+      // Work Lab
+      document.querySelectorAll('[data-work-mode]').forEach(el => {
+        el.addEventListener('click', () => {
+          stopAllAnimations();
+          state.work.mode = el.dataset.workMode;
+          state.work.animProgress = 1;
+          updateLabOnly();
+        });
+      });
+      const rWorkA = document.getElementById('rng-work-ta');
+      if (rWorkA) rWorkA.addEventListener('input', e => { stopAllAnimations(); state.work.tA = Number(e.target.value); state.work.animProgress = 1; updateLabOnly(); });
+      const rWorkB = document.getElementById('rng-work-tb');
+      if (rWorkB) rWorkB.addEventListener('input', e => { stopAllAnimations(); state.work.tB = Number(e.target.value); state.work.animProgress = 1; updateLabOnly(); });
+      const rWorkPre = document.getElementById('rng-work-pre');
+      if (rWorkPre) rWorkPre.addEventListener('input', e => { stopAllAnimations(); state.work.preDays = Number(e.target.value); state.work.animProgress = 1; updateLabOnly(); });
+      const btnWorkPlay = document.getElementById('btn-work-play');
+      if (btnWorkPlay) {
+        btnWorkPlay.addEventListener('click', () => {
+          if (state.work.playing) {
+            stopAllAnimations();
+            updateLabOnly();
+            return;
+          }
+          stopAllAnimations();
+          state.work.playing = true;
+          state.work.animProgress = 0;
+          const start = performance.now();
+          const duration = 2200;
+          function step(now) {
+            if (!state.work.playing) return;
+            const prog = Math.min(1, (now - start) / duration);
+            state.work.animProgress = prog;
+            updateLabOnly();
+            if (prog < 1) {
+              animTimers.work = requestAnimationFrame(step);
+            } else {
+              state.work.playing = false;
+              animTimers.work = null;
+              updateLabOnly();
+            }
+          }
+          animTimers.work = requestAnimationFrame(step);
+        });
+      }
+
+      // Profit Lab
+      const rCost = document.getElementById('rng-profit-cost');
+      if (rCost) rCost.addEventListener('input', e => { state.profit.cost = Number(e.target.value); updateLabOnly(); });
+      const rMark = document.getElementById('rng-profit-markup');
+      if (rMark) rMark.addEventListener('input', e => { state.profit.markup = Number(e.target.value); updateLabOnly(); });
+      const rDisc = document.getElementById('rng-profit-disc');
+      if (rDisc) rDisc.addEventListener('input', e => { state.profit.discount = Number(e.target.value); updateLabOnly(); });
+
+      // Motion Lab
+      document.querySelectorAll('[data-motion-mode]').forEach(el => {
+        el.addEventListener('click', () => {
+          stopAllAnimations();
+          state.motion.mode = el.dataset.motionMode;
+          state.motion.tFrac = 0.5;
+          updateLabOnly();
+        });
+      });
+      const rMt = document.getElementById('rng-motion-t');
+      if (rMt) rMt.addEventListener('input', e => { stopAllAnimations(); state.motion.tFrac = Number(e.target.value); updateLabOnly(); });
+      const rMd = document.getElementById('rng-motion-dist');
+      if (rMd) rMd.addEventListener('input', e => { stopAllAnimations(); state.motion.dist = Number(e.target.value); updateLabOnly(); });
+      const rMva = document.getElementById('rng-motion-va');
+      if (rMva) rMva.addEventListener('input', e => { stopAllAnimations(); state.motion.vA = Number(e.target.value); updateLabOnly(); });
+      const rMvb = document.getElementById('rng-motion-vb');
+      if (rMvb) rMvb.addEventListener('input', e => { stopAllAnimations(); state.motion.vB = Number(e.target.value); updateLabOnly(); });
+      const btnMotionPlay = document.getElementById('btn-motion-play');
+      if (btnMotionPlay) {
+        btnMotionPlay.addEventListener('click', () => {
+          if (state.motion.playing) {
+            stopAllAnimations();
+            updateLabOnly();
+            return;
+          }
+          stopAllAnimations();
+          state.motion.playing = true;
+          state.motion.tFrac = 0;
+          const start = performance.now();
+          const duration = 2600;
+          function step(now) {
+            if (!state.motion.playing) return;
+            const prog = Math.min(1, (now - start) / duration);
+            state.motion.tFrac = prog;
+            updateLabOnly();
+            if (prog < 1) {
+              animTimers.motion = requestAnimationFrame(step);
+            } else {
+              state.motion.playing = false;
+              animTimers.motion = null;
+              updateLabOnly();
+            }
+          }
+          animTimers.motion = requestAnimationFrame(step);
+        });
+      }
+
+      // Venn Lab
+      const rVt = document.getElementById('rng-venn-t');
+      if (rVt) rVt.addEventListener('input', e => {
+        state.venn.total = Number(e.target.value);
+        if (state.venn.a > state.venn.total) state.venn.a = state.venn.total;
+        if (state.venn.b > state.venn.total) state.venn.b = state.venn.total;
+        updateLabOnly();
+      });
+      const rVa = document.getElementById('rng-venn-a');
+      if (rVa) rVa.addEventListener('input', e => { state.venn.a = Number(e.target.value); updateLabOnly(); });
+      const rVb = document.getElementById('rng-venn-b');
+      if (rVb) rVb.addEventListener('input', e => { state.venn.b = Number(e.target.value); updateLabOnly(); });
+      const rVab = document.getElementById('rng-venn-ab');
+      if (rVab) rVab.addEventListener('input', e => { state.venn.ab = Number(e.target.value); updateLabOnly(); });
+
+      // Cross Lab
+      const rCa = document.getElementById('rng-cross-a');
+      if (rCa) rCa.addEventListener('input', e => { state.cross.cA = Number(e.target.value); updateLabOnly(); });
+      const rCb = document.getElementById('rng-cross-b');
+      if (rCb) rCb.addEventListener('input', e => { state.cross.cB = Number(e.target.value); updateLabOnly(); });
+      const rCm = document.getElementById('rng-cross-m');
+      if (rCm) rCm.addEventListener('input', e => { state.cross.cM = Number(e.target.value); updateLabOnly(); });
+
+      // Combo Lab
+      document.querySelectorAll('[data-combo-mode]').forEach(el => {
+        el.addEventListener('click', () => { state.combo.mode = el.dataset.comboMode; updateLabOnly(); });
+      });
+      const rCn = document.getElementById('rng-combo-n');
+      if (rCn) rCn.addEventListener('input', e => { state.combo.n = Number(e.target.value); updateLabOnly(); });
+    }
+
+    // Bottom Navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopAllAnimations();
+        state.activeTab = btn.dataset.nav;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderApp();
+      });
+    });
+
+    // Init
+    loadSavedState();
+    renderApp();
+  </script>
+</body>
+</html>
